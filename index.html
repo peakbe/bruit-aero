@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ND Airbus – Météo & Radar EBCI / EBLG</title>
+  <link rel="icon" href="data:," />
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+
+  <!-- App CSS -->
+  <link rel="preload" href="./css/style.css" as="style" onload="this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="./css/style.css"></noscript>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Feather Icons -->
+  <script src="https://unpkg.com/feather-icons"></script>
+</head>
+
+<body>
+  <header>
+    <h1><i data-feather="radio"></i> ND Airbus – Météo & Radar EBCI / EBLG</h1>
+    <div id="clock">--:--:--</div>
+  </header>
+
+  <!-- BARRE DE CONTRÔLE -->
+  <div class="control-bar-inline">
+    <div class="control-group">
+      <span class="control-label">Aéroport :</span>
+      <button class="airport-icon-btn active" onclick="filterAirportView('ALL')">✈️ Tous</button>
+      <button class="airport-icon-btn" onclick="filterAirportView('EBCI')">🟦 EBCI</button>
+      <button class="airport-icon-btn" onclick="filterAirportView('EBLG')">🟩 EBLG</button>
+      <button class="airport-icon-btn" id="btn-recenter">📍 Recentrer</button>
+    </div>
+  </div>
+
+  <!-- METEO CARTES -->
+  <div class="grid-container">
+    <!-- METEO EBCI -->
+    <div class="card" data-airport="EBCI">
+      <div class="card-header">
+        <span class="card-title">Charleroi (EBCI / CRL)</span>
+        <span id="ebci-runway" class="runway-badge">Piste --</span>
+      </div>
+
+      <div class="weather-box">
+        <div class="metar-info">
+          <div class="temp-large" id="ebci-temp">--°C</div>
+          <div id="ebci-wind" class="wind-info">Vent: --</div>
+          <div id="ebci-metar" class="wind-info">METAR --</div>
+          <div id="ebci-metar-trend" class="wind-info metar-trend">Tendance --</div>
+        </div>
+
+        <div class="rose-des-vents">
+          <div id="ebci-compass" class="compass">
+            <div class="compass-ring"></div>
+            <div class="compass-needle" id="ebci-compass-needle"></div>
+            <div class="compass-loc" id="ebci-compass-loc"></div>
+            <div class="compass-gp" id="ebci-compass-gp"></div>
+            <div class="compass-wind-vector" id="ebci-compass-wind"></div>
+            <div class="compass-center"></div>
+            <div class="compass-label" id="ebci-compass-label">---° / -- km/h</div>
+          </div>
+        </div>
+      </div>
+
+      <canvas class="windtrend" id="ebci-windtrend" width="140" height="40"></canvas>
+      <div class="windtrend-label">Wind Trend — 30 min</div>
+    </div>
+
+    <!-- METEO EBLG -->
+    <div class="card" data-airport="EBLG">
+      <div class="card-header">
+        <span class="card-title">Liège (EBLG / LGG)</span>
+        <span id="eblg-runway" class="runway-badge">Piste --</span>
+      </div>
+
+      <div class="weather-box">
+        <div class="metar-info">
+          <div class="temp-large" id="eblg-temp">--°C</div>
+          <div id="eblg-wind" class="wind-info">Vent: --</div>
+          <div id="eblg-metar" class="wind-info">METAR --</div>
+          <div id="eblg-metar-trend" class="wind-info metar-trend">Tendance --</div>
+        </div>
+
+        <div class="rose-des-vents">
+          <div id="eblg-compass" class="compass">
+            <div class="compass-ring"></div>
+            <div class="compass-needle" id="eblg-compass-needle"></div>
+            <div class="compass-loc" id="eblg-compass-loc"></div>
+            <div class="compass-gp" id="eblg-compass-gp"></div>
+            <div class="compass-wind-vector" id="eblg-compass-wind"></div>
+            <div class="compass-center"></div>
+            <div class="compass-label" id="eblg-compass-label">---° / -- km/h</div>
+          </div>
+        </div>
+      </div>
+
+      <canvas class="windtrend" id="eblg-windtrend" width="140" height="40"></canvas>
+      <div class="windtrend-label">Wind Trend — 30 min</div>
+    </div>
+  </div>
+
+  <!-- RADAR MAP SECTION -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i data-feather="map"></i> Radar aérien en direct</span>
+      <span style="color: var(--text-muted); font-size: 0.8rem;">Mise à jour automatique</span>
+    </div>
+    <div id="nd-wx-radar"></div>
+    <div id="map"></div>
+  </div>
+
+  <!-- PANNEAU ND AIRBUS -->
+  <div class="card" id="nd-panel">
+  <div class="card-header">
+    <span class="card-title">ND Airbus – Données avion & météo</span>
+  </div>
+
+  <div class="nd-layout">
+    <!-- Colonne gauche : avion / trajectoire -->
+    <div class="nd-column nd-column-left">
+      <div class="nd-item">
+        <span class="nd-label">HDG</span>
+        <span class="nd-value" id="nd-hdg">---</span>
+      </div>
+
+      <div class="nd-item">
+        <span class="nd-label">TRK</span>
+        <span class="nd-value" id="nd-trk">---</span>
+      </div>
+
+      <div class="nd-item">
+        <span class="nd-label">GS</span>
+        <span class="nd-value" id="nd-gs">--- kt</span>
+      </div>
+
+      <div class="nd-item">
+        <span class="nd-label">TAS</span>
+        <span class="nd-value" id="nd-tas">--- kt</span>
+      </div>
+
+      <div class="nd-item">
+        <span class="nd-label">RWY</span>
+        <span class="nd-value" id="nd-runway-text">RWY ---</span>
+      </div>
+
+      <div class="nd-item">
+        <span class="nd-label">SONO</span>
+        <span class="nd-value" id="nd-sono">OFF</span>
+      </div>
+    </div>
+
+    <!-- Colonne centrale : rose des vents ND -->
+    <div class="nd-column nd-column-center">
+      <div class="nd-wind-rose-wrapper">
+        <div id="nd-wind-rose" class="nd-wind-rose">
+          <div class="nd-wind-rose-ring"></div>
+          <div id="nd-wind-arrow" class="nd-wind-arrow"></div>
+        </div>
+        <div id="nd-wind-text" class="nd-wind-text">---° / -- kt</div>
+        <div id="nd-windcomp" class="nd-windcomp">H -- kt / R -- kt / --°</div>
+      </div>
+
+      <div class="nd-item nd-qnh-trend">
+        <span class="nd-label">QNH</span>
+        <span class="nd-value" id="nd-qnh">---- hPa</span>
+      </div>
+
+      <div class="nd-item nd-qnh-trend">
+        <span class="nd-label">TREND</span>
+        <span class="nd-value" id="nd-trend">----</span>
+      </div>
+    </div>
+
+    <!-- Colonne droite : météo avancée -->
+    <div class="nd-column nd-column-right">
+      <div class="nd-item">
+        <span class="nd-label">WX RADAR</span>
+        <span class="nd-value" id="nd-wx-intensity">---</span>
+      </div>
+
+      <div class="nd-item">
+        <span class="nd-label">GUST</span>
+        <span class="nd-value" id="nd-gust">-- kt</span>
+      </div>
+
+      <div class="nd-item">
+        <span class="nd-label">SHEAR</span>
+        <span class="nd-value" id="nd-shear">---</span>
+      </div>
+
+      <div class="nd-item">
+        <span class="nd-label">TURB</span>
+        <span class="nd-value" id="nd-turb">---</span>
+      </div>
+
+      <div class="nd-item">
+        <span class="nd-label">STAB</span>
+        <span class="nd-value" id="nd-stability">---</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+  <!-- FIDS FILTER -->
+  <div class="fids-filter">
+    <button onclick="setFidsFilter('all')" class="fids-btn active">Tous</button>
+    <button onclick="setFidsFilter('arr')" class="fids-btn">Arrivées</button>
+    <button onclick="setFidsFilter('dep')" class="fids-btn">Départs</button>
+  </div>
+
+  <!-- FIDS AIRPLANES.LIVE -->
+  <div class="grid-container">
+    <!-- FIDS EBCI -->
+    <div class="card" data-airport="EBCI">
+      <div class="card-header">
+        <span class="card-title">Vols – Charleroi (EBCI)</span>
+      </div>
+      <div id="fids-ebci"></div>
+    </div>
+
+    <!-- FIDS EBLG -->
+    <div class="card" data-airport="EBLG">
+      <div class="card-header">
+        <span class="card-title">Vols – Liège (EBLG)</span>
+      </div>
+      <div id="fids-eblg"></div>
+    </div>
+  </div>
+
+  <!-- Patch Leaflet rotation marqueurs -->
+  <script>
+    (function () {
+      if (L.Marker.prototype.__rotatedOriginalSetPos) return;
+      L.Marker.prototype.__rotatedOriginalSetPos = L.Marker.prototype._setPos;
+      L.Marker.include({
+        _setPos: function (pos) {
+          this.__rotatedOriginalSetPos(pos);
+          if (this.options.rotationAngle) {
+            this._icon.style[L.DomUtil.TRANSFORM] +=
+              " rotate(" + this.options.rotationAngle + "deg)";
+          }
+        },
+        setRotationAngle: function (angle) {
+          this.options.rotationAngle = angle;
+          this.update();
+          return this;
+        }
+      });
+    })();
+  </script>
+
+  <!-- Horloge + Feather Icons -->
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      feather.replace();
+      setInterval(() => {
+        const clockEl = document.getElementById("clock");
+        if (clockEl)
+          clockEl.innerText = new Date().toLocaleTimeString("fr-BE");
+      }, 1000);
+    });
+  </script>
+
+  <!-- Scripts modules -->
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
