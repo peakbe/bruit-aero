@@ -4,6 +4,7 @@
 
 import { map, planeIndex } from "./map.js";
 import { RUNWAY_HEADINGS } from "./config.js";
+import { setPlaneHighlight } from "./plane-icon.js";
 import {
   pickRunway,
   parseMetarWind,
@@ -62,10 +63,11 @@ export function highlightAircraft(hex) {
   const plane = planeIndex[hex];
   if (!plane) return;
 
-  plane.setStyle({ color: "#00ffff", weight: 4 });
+  setPlaneHighlight(plane, true);
 
-  setTimeout(() => {
-    plane.setStyle({ color: "#38bdf8", weight: 2 });
+  clearTimeout(plane._highlightTimer);
+  plane._highlightTimer = setTimeout(() => {
+    setPlaneHighlight(plane, false);
   }, 2500);
 }
 
