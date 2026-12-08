@@ -5,6 +5,7 @@
 import { sonoLayer } from "./sono.js";
 import { ILS_CONFIG } from "./config-ILS.js";
 import { pickRunway } from "./aviation.js";
+import { planeIcon, planeHeading, setPlaneHeading } from "./plane-icon.js";
 import {
   ILS_CONE_LENGTH,
   ILS_CONE_SPREAD,
@@ -85,14 +86,11 @@ export async function updateRadar() {
 
       let marker = planeIndex[p.hex];
 
-      // Création du marqueur avion (rendu canvas : map.options.preferCanvas)
+      // Création du marqueur avion : icône d'avion orientée selon son cap
       if (!marker) {
-        marker = L.circleMarker([p.lat, p.lon], {
-          radius: 5,
-          color: "#38bdf8",
-          weight: 2,
-          fillColor: "#0ea5e9",
-          fillOpacity: 0.8
+        marker = L.marker([p.lat, p.lon], {
+          icon: planeIcon(planeHeading(p)),
+          keyboard: false // pas de cadre de focus autour de l'icône
         });
 
         marker.options.data = p;
@@ -111,6 +109,7 @@ export async function updateRadar() {
       // Mise à jour position + data
       marker.setLatLng([p.lat, p.lon]);
       marker.options.data = p;
+      setPlaneHeading(marker, planeHeading(p));
     }
 
     // Suppression des avions disparus
