@@ -17,6 +17,55 @@
   <link rel="preload" href="./css/style.css" as="style" onload="this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="./css/style.css"></noscript>
 
+  <!-- Disposition : Gauche (EBCI/EBLG) | Droite (Carte) | Dessous (ND Airbus) -->
+  <style>
+    .dashboard-main-grid {
+      display: grid;
+      grid-template-columns: 440px 1fr;
+      gap: 20px;
+      align-items: stretch;
+      margin-bottom: 20px;
+    }
+
+    .left-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .left-panel .card {
+      margin-bottom: 0;
+    }
+
+    .right-panel .card {
+      margin-bottom: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .right-panel #map {
+      width: 100%;
+      flex: 1;
+      min-height: 520px;
+      height: 100%;
+    }
+
+    #nd-panel {
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 1024px) {
+      .dashboard-main-grid {
+        grid-template-columns: 1fr;
+      }
+      .right-panel #map {
+        min-height: 400px;
+        height: 60vh;
+      }
+    }
+  </style>
+
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
@@ -37,179 +86,185 @@
       <button class="airport-icon-btn active" onclick="filterAirportView('ALL')">✈️ Tous</button>
       <button class="airport-icon-btn" onclick="filterAirportView('EBCI')">🟦 EBCI</button>
       <button class="airport-icon-btn" onclick="filterAirportView('EBLG')">🟩 EBLG</button>
-      <button class="airport-icon-btn" id="btn-recenter">📍 Recentrer</button>
+      <button class="airport-icon-btn" id="btn-recenter" onclick="filterAirportView('ALL')">📍 Recentrer</button>
     </div>
   </div>
 
-  <!-- METEO CARTES -->
-  <div class="grid-container">
-    <!-- METEO EBCI -->
-    <div class="card" data-airport="EBCI">
-      <div class="card-header">
-        <span class="card-title">Charleroi (EBCI / CRL)</span>
-        <span id="ebci-runway" class="runway-badge">Piste --</span>
-      </div>
+  <!-- GRILLE PRINCIPALE : GAUCHE (EBCI & EBLG) | DROITE (CARTE RADAR) -->
+  <div class="dashboard-main-grid">
 
-      <div class="weather-box">
-        <div class="metar-info">
-          <div class="temp-large" id="ebci-temp">--°C</div>
-          <div id="ebci-wind" class="wind-info">Vent: --</div>
-          <div id="ebci-metar" class="wind-info">METAR --</div>
-          <div id="ebci-metar-trend" class="wind-info metar-trend">Tendance --</div>
+    <!-- COLONNE GAUCHE : METEO EBCI & EBLG -->
+    <div class="left-panel">
+      <!-- METEO EBCI -->
+      <div class="card" data-airport="EBCI">
+        <div class="card-header">
+          <span class="card-title">Charleroi (EBCI / CRL)</span>
+          <span id="ebci-runway" class="runway-badge">Piste --</span>
         </div>
 
-        <div class="rose-des-vents">
-          <div id="ebci-compass" class="compass">
-            <div class="compass-ring"></div>
-            <div class="compass-needle" id="ebci-compass-needle"></div>
-            <div class="compass-loc" id="ebci-compass-loc"></div>
-            <div class="compass-gp" id="ebci-compass-gp"></div>
-            <div class="compass-wind-vector" id="ebci-compass-wind"></div>
-            <div class="compass-center"></div>
-            <div class="compass-label" id="ebci-compass-label">---° / -- km/h</div>
+        <div class="weather-box">
+          <div class="metar-info">
+            <div class="temp-large" id="ebci-temp">--°C</div>
+            <div id="ebci-wind" class="wind-info">Vent: --</div>
+            <div id="ebci-metar" class="wind-info">METAR --</div>
+            <div id="ebci-metar-trend" class="wind-info metar-trend">Tendance --</div>
+          </div>
+
+          <div class="rose-des-vents">
+            <div id="ebci-compass" class="compass">
+              <div class="compass-ring"></div>
+              <div class="compass-needle" id="ebci-compass-needle"></div>
+              <div class="compass-loc" id="ebci-compass-loc"></div>
+              <div class="compass-gp" id="ebci-compass-gp"></div>
+              <div class="compass-wind-vector" id="ebci-compass-wind"></div>
+              <div class="compass-center"></div>
+              <div class="compass-label" id="ebci-compass-label">---° / -- km/h</div>
+            </div>
           </div>
         </div>
+
+        <canvas class="windtrend" id="ebci-windtrend" width="140" height="40"></canvas>
+        <div class="windtrend-label">Wind Trend — 30 min</div>
       </div>
 
-      <canvas class="windtrend" id="ebci-windtrend" width="140" height="40"></canvas>
-      <div class="windtrend-label">Wind Trend — 30 min</div>
-    </div>
-
-    <!-- METEO EBLG -->
-    <div class="card" data-airport="EBLG">
-      <div class="card-header">
-        <span class="card-title">Liège (EBLG / LGG)</span>
-        <span id="eblg-runway" class="runway-badge">Piste --</span>
-      </div>
-
-      <div class="weather-box">
-        <div class="metar-info">
-          <div class="temp-large" id="eblg-temp">--°C</div>
-          <div id="eblg-wind" class="wind-info">Vent: --</div>
-          <div id="eblg-metar" class="wind-info">METAR --</div>
-          <div id="eblg-metar-trend" class="wind-info metar-trend">Tendance --</div>
+      <!-- METEO EBLG -->
+      <div class="card" data-airport="EBLG">
+        <div class="card-header">
+          <span class="card-title">Liège (EBLG / LGG)</span>
+          <span id="eblg-runway" class="runway-badge">Piste --</span>
         </div>
 
-        <div class="rose-des-vents">
-          <div id="eblg-compass" class="compass">
-            <div class="compass-ring"></div>
-            <div class="compass-needle" id="eblg-compass-needle"></div>
-            <div class="compass-loc" id="eblg-compass-loc"></div>
-            <div class="compass-gp" id="eblg-compass-gp"></div>
-            <div class="compass-wind-vector" id="eblg-compass-wind"></div>
-            <div class="compass-center"></div>
-            <div class="compass-label" id="eblg-compass-label">---° / -- km/h</div>
+        <div class="weather-box">
+          <div class="metar-info">
+            <div class="temp-large" id="eblg-temp">--°C</div>
+            <div id="eblg-wind" class="wind-info">Vent: --</div>
+            <div id="eblg-metar" class="wind-info">METAR --</div>
+            <div id="eblg-metar-trend" class="wind-info metar-trend">Tendance --</div>
+          </div>
+
+          <div class="rose-des-vents">
+            <div id="eblg-compass" class="compass">
+              <div class="compass-ring"></div>
+              <div class="compass-needle" id="eblg-compass-needle"></div>
+              <div class="compass-loc" id="eblg-compass-loc"></div>
+              <div class="compass-gp" id="eblg-compass-gp"></div>
+              <div class="compass-wind-vector" id="eblg-compass-wind"></div>
+              <div class="compass-center"></div>
+              <div class="compass-label" id="eblg-compass-label">---° / -- km/h</div>
+            </div>
           </div>
         </div>
+
+        <canvas class="windtrend" id="eblg-windtrend" width="140" height="40"></canvas>
+        <div class="windtrend-label">Wind Trend — 30 min</div>
       </div>
-
-      <canvas class="windtrend" id="eblg-windtrend" width="140" height="40"></canvas>
-      <div class="windtrend-label">Wind Trend — 30 min</div>
     </div>
+
+    <!-- COLONNE DROITE : RADAR MAP SECTION -->
+    <div class="right-panel">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><i data-feather="map"></i> Radar aérien en direct</span>
+          <span style="color: var(--text-muted); font-size: 0.8rem;">Mise à jour automatique</span>
+        </div>
+        <div id="nd-wx-radar"></div>
+        <div id="map"></div>
+      </div>
+    </div>
+
   </div>
 
-  <!-- RADAR MAP SECTION -->
-  <div class="card">
-    <div class="card-header">
-      <span class="card-title"><i data-feather="map"></i> Radar aérien en direct</span>
-      <span style="color: var(--text-muted); font-size: 0.8rem;">Mise à jour automatique</span>
-    </div>
-    <div id="nd-wx-radar"></div>
-    <div id="map"></div>
-  </div>
-
-  <!-- PANNEAU ND AIRBUS -->
+  <!-- PANNEAU ND AIRBUS (EN DESSOUS) -->
   <div class="card" id="nd-panel">
-  <div class="card-header">
-    <span class="card-title">ND Airbus – Données avion & météo</span>
-  </div>
-
-  <div class="nd-layout">
-    <!-- Colonne gauche : avion / trajectoire -->
-    <div class="nd-column nd-column-left">
-      <div class="nd-item">
-        <span class="nd-label">HDG</span>
-        <span class="nd-value" id="nd-hdg">---</span>
-      </div>
-
-      <div class="nd-item">
-        <span class="nd-label">TRK</span>
-        <span class="nd-value" id="nd-trk">---</span>
-      </div>
-
-      <div class="nd-item">
-        <span class="nd-label">GS</span>
-        <span class="nd-value" id="nd-gs">--- kt</span>
-      </div>
-
-      <div class="nd-item">
-        <span class="nd-label">TAS</span>
-        <span class="nd-value" id="nd-tas">--- kt</span>
-      </div>
-
-      <div class="nd-item">
-        <span class="nd-label">RWY</span>
-        <span class="nd-value" id="nd-runway-text">RWY ---</span>
-      </div>
-
-      <div class="nd-item">
-        <span class="nd-label">SONO</span>
-        <span class="nd-value" id="nd-sono">OFF</span>
-      </div>
+    <div class="card-header">
+      <span class="card-title">ND Airbus – Données avion & météo</span>
     </div>
 
-    <!-- Colonne centrale : rose des vents ND -->
-    <div class="nd-column nd-column-center">
-      <div class="nd-wind-rose-wrapper">
-        <div id="nd-wind-rose" class="nd-wind-rose">
-          <div class="nd-wind-rose-ring"></div>
-          <div id="nd-wind-arrow" class="nd-wind-arrow"></div>
+    <div class="nd-layout">
+      <!-- Colonne gauche : avion / trajectoire -->
+      <div class="nd-column nd-column-left">
+        <div class="nd-item">
+          <span class="nd-label">HDG</span>
+          <span class="nd-value" id="nd-hdg">---</span>
         </div>
-        <div id="nd-wind-text" class="nd-wind-text">---° / -- kt</div>
-        <div id="nd-windcomp" class="nd-windcomp">H -- kt / R -- kt / --°</div>
+
+        <div class="nd-item">
+          <span class="nd-label">TRK</span>
+          <span class="nd-value" id="nd-trk">---</span>
+        </div>
+
+        <div class="nd-item">
+          <span class="nd-label">GS</span>
+          <span class="nd-value" id="nd-gs">--- kt</span>
+        </div>
+
+        <div class="nd-item">
+          <span class="nd-label">TAS</span>
+          <span class="nd-value" id="nd-tas">--- kt</span>
+        </div>
+
+        <div class="nd-item">
+          <span class="nd-label">RWY</span>
+          <span class="nd-value" id="nd-runway-text">RWY ---</span>
+        </div>
+
+        <div class="nd-item">
+          <span class="nd-label">SONO</span>
+          <span class="nd-value" id="nd-sono">OFF</span>
+        </div>
       </div>
 
-      <div class="nd-item nd-qnh-trend">
-        <span class="nd-label">QNH</span>
-        <span class="nd-value" id="nd-qnh">---- hPa</span>
+      <!-- Colonne centrale : rose des vents ND -->
+      <div class="nd-column nd-column-center">
+        <div class="nd-wind-rose-wrapper">
+          <div id="nd-wind-rose" class="nd-wind-rose">
+            <div class="nd-wind-rose-ring"></div>
+            <div id="nd-wind-arrow" class="nd-wind-arrow"></div>
+          </div>
+          <div id="nd-wind-text" class="nd-wind-text">---° / -- kt</div>
+          <div id="nd-windcomp" class="nd-windcomp">H -- kt / R -- kt / --°</div>
+        </div>
+
+        <div class="nd-item nd-qnh-trend">
+          <span class="nd-label">QNH</span>
+          <span class="nd-value" id="nd-qnh">---- hPa</span>
+        </div>
+
+        <div class="nd-item nd-qnh-trend">
+          <span class="nd-label">TREND</span>
+          <span class="nd-value" id="nd-trend">----</span>
+        </div>
       </div>
 
-      <div class="nd-item nd-qnh-trend">
-        <span class="nd-label">TREND</span>
-        <span class="nd-value" id="nd-trend">----</span>
-      </div>
-    </div>
+      <!-- Colonne droite : météo avancée -->
+      <div class="nd-column nd-column-right">
+        <div class="nd-item">
+          <span class="nd-label">WX RADAR</span>
+          <span class="nd-value" id="nd-wx-intensity">---</span>
+        </div>
 
-    <!-- Colonne droite : météo avancée -->
-    <div class="nd-column nd-column-right">
-      <div class="nd-item">
-        <span class="nd-label">WX RADAR</span>
-        <span class="nd-value" id="nd-wx-intensity">---</span>
-      </div>
+        <div class="nd-item">
+          <span class="nd-label">GUST</span>
+          <span class="nd-value" id="nd-gust">-- kt</span>
+        </div>
 
-      <div class="nd-item">
-        <span class="nd-label">GUST</span>
-        <span class="nd-value" id="nd-gust">-- kt</span>
-      </div>
+        <div class="nd-item">
+          <span class="nd-label">SHEAR</span>
+          <span class="nd-value" id="nd-shear">---</span>
+        </div>
 
-      <div class="nd-item">
-        <span class="nd-label">SHEAR</span>
-        <span class="nd-value" id="nd-shear">---</span>
-      </div>
+        <div class="nd-item">
+          <span class="nd-label">TURB</span>
+          <span class="nd-value" id="nd-turb">---</span>
+        </div>
 
-      <div class="nd-item">
-        <span class="nd-label">TURB</span>
-        <span class="nd-value" id="nd-turb">---</span>
-      </div>
-
-      <div class="nd-item">
-        <span class="nd-label">STAB</span>
-        <span class="nd-value" id="nd-stability">---</span>
+        <div class="nd-item">
+          <span class="nd-label">STAB</span>
+          <span class="nd-value" id="nd-stability">---</span>
+        </div>
       </div>
     </div>
   </div>
-</div>
-
 
   <!-- FIDS FILTER -->
   <div class="fids-filter">
