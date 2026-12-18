@@ -17,7 +17,7 @@
   <link rel="preload" href="./css/style.css" as="style" onload="this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="./css/style.css"></noscript>
 
-  <!-- Disposition : Gauche (EBCI/EBLG) | Droite (Carte) | Dessous (ND Airbus) -->
+  <!-- Disposition : Gauche (EBCI + EBLG + ND Airbus) | Droite (Carte Radar) -->
   <style>
     .dashboard-main-grid {
       display: grid;
@@ -37,6 +37,18 @@
       margin-bottom: 0;
     }
 
+    #nd-panel {
+      margin-bottom: 0;
+    }
+
+    /* Mise en page compacte des 3 colonnes ND dans la largeur de 440px */
+    #nd-panel .nd-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 1fr;
+      gap: 10px;
+      align-items: start;
+    }
+
     .right-panel .card {
       margin-bottom: 0;
       height: 100%;
@@ -47,12 +59,8 @@
     .right-panel #map {
       width: 100%;
       flex: 1;
-      min-height: 520px;
+      min-height: 750px;
       height: 100%;
-    }
-
-    #nd-panel {
-      margin-bottom: 20px;
     }
 
     @media (max-width: 1024px) {
@@ -60,7 +68,7 @@
         grid-template-columns: 1fr;
       }
       .right-panel #map {
-        min-height: 400px;
+        min-height: 450px;
         height: 60vh;
       }
     }
@@ -90,10 +98,10 @@
     </div>
   </div>
 
-  <!-- GRILLE PRINCIPALE : GAUCHE (EBCI & EBLG) | DROITE (CARTE RADAR) -->
+  <!-- GRILLE PRINCIPALE : GAUCHE (EBCI + EBLG + ND AIRBUS) | DROITE (CARTE RADAR) -->
   <div class="dashboard-main-grid">
 
-    <!-- COLONNE GAUCHE : METEO EBCI & EBLG -->
+    <!-- COLONNE GAUCHE -->
     <div class="left-panel">
       <!-- METEO EBCI -->
       <div class="card" data-airport="EBCI">
@@ -158,6 +166,98 @@
         <canvas class="windtrend" id="eblg-windtrend" width="140" height="40"></canvas>
         <div class="windtrend-label">Wind Trend — 30 min</div>
       </div>
+
+      <!-- PANNEAU ND AIRBUS -->
+      <div class="card" id="nd-panel">
+        <div class="card-header">
+          <span class="card-title">ND Airbus – Données avion & météo</span>
+        </div>
+
+        <div class="nd-layout">
+          <!-- Colonne gauche : avion / trajectoire -->
+          <div class="nd-column nd-column-left">
+            <div class="nd-item">
+              <span class="nd-label">HDG</span>
+              <span class="nd-value" id="nd-hdg">---</span>
+            </div>
+
+            <div class="nd-item">
+              <span class="nd-label">TRK</span>
+              <span class="nd-value" id="nd-trk">---</span>
+            </div>
+
+            <div class="nd-item">
+              <span class="nd-label">GS</span>
+              <span class="nd-value" id="nd-gs">--- kt</span>
+            </div>
+
+            <div class="nd-item">
+              <span class="nd-label">TAS</span>
+              <span class="nd-value" id="nd-tas">--- kt</span>
+            </div>
+
+            <div class="nd-item">
+              <span class="nd-label">RWY</span>
+              <span class="nd-value" id="nd-runway-text">RWY ---</span>
+            </div>
+
+            <div class="nd-item">
+              <span class="nd-label">SONO</span>
+              <span class="nd-value" id="nd-sono">OFF</span>
+            </div>
+          </div>
+
+          <!-- Colonne centrale : rose des vents ND -->
+          <div class="nd-column nd-column-center">
+            <div class="nd-wind-rose-wrapper">
+              <div id="nd-wind-rose" class="nd-wind-rose">
+                <div class="nd-wind-rose-ring"></div>
+                <div id="nd-wind-arrow" class="nd-wind-arrow"></div>
+              </div>
+              <div id="nd-wind-text" class="nd-wind-text">---° / -- kt</div>
+              <div id="nd-windcomp" class="nd-windcomp">H -- kt / R -- kt / --°</div>
+            </div>
+
+            <div class="nd-item nd-qnh-trend">
+              <span class="nd-label">QNH</span>
+              <span class="nd-value" id="nd-qnh">---- hPa</span>
+            </div>
+
+            <div class="nd-item nd-qnh-trend">
+              <span class="nd-label">TREND</span>
+              <span class="nd-value" id="nd-trend">----</span>
+            </div>
+          </div>
+
+          <!-- Colonne droite : météo avancée -->
+          <div class="nd-column nd-column-right">
+            <div class="nd-item">
+              <span class="nd-label">WX RADAR</span>
+              <span class="nd-value" id="nd-wx-intensity">---</span>
+            </div>
+
+            <div class="nd-item">
+              <span class="nd-label">GUST</span>
+              <span class="nd-value" id="nd-gust">-- kt</span>
+            </div>
+
+            <div class="nd-item">
+              <span class="nd-label">SHEAR</span>
+              <span class="nd-value" id="nd-shear">---</span>
+            </div>
+
+            <div class="nd-item">
+              <span class="nd-label">TURB</span>
+              <span class="nd-value" id="nd-turb">---</span>
+            </div>
+
+            <div class="nd-item">
+              <span class="nd-label">STAB</span>
+              <span class="nd-value" id="nd-stability">---</span>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- COLONNE DROITE : RADAR MAP SECTION -->
@@ -172,98 +272,6 @@
       </div>
     </div>
 
-  </div>
-
-  <!-- PANNEAU ND AIRBUS (EN DESSOUS) -->
-  <div class="card" id="nd-panel">
-    <div class="card-header">
-      <span class="card-title">ND Airbus – Données avion & météo</span>
-    </div>
-
-    <div class="nd-layout">
-      <!-- Colonne gauche : avion / trajectoire -->
-      <div class="nd-column nd-column-left">
-        <div class="nd-item">
-          <span class="nd-label">HDG</span>
-          <span class="nd-value" id="nd-hdg">---</span>
-        </div>
-
-        <div class="nd-item">
-          <span class="nd-label">TRK</span>
-          <span class="nd-value" id="nd-trk">---</span>
-        </div>
-
-        <div class="nd-item">
-          <span class="nd-label">GS</span>
-          <span class="nd-value" id="nd-gs">--- kt</span>
-        </div>
-
-        <div class="nd-item">
-          <span class="nd-label">TAS</span>
-          <span class="nd-value" id="nd-tas">--- kt</span>
-        </div>
-
-        <div class="nd-item">
-          <span class="nd-label">RWY</span>
-          <span class="nd-value" id="nd-runway-text">RWY ---</span>
-        </div>
-
-        <div class="nd-item">
-          <span class="nd-label">SONO</span>
-          <span class="nd-value" id="nd-sono">OFF</span>
-        </div>
-      </div>
-
-      <!-- Colonne centrale : rose des vents ND -->
-      <div class="nd-column nd-column-center">
-        <div class="nd-wind-rose-wrapper">
-          <div id="nd-wind-rose" class="nd-wind-rose">
-            <div class="nd-wind-rose-ring"></div>
-            <div id="nd-wind-arrow" class="nd-wind-arrow"></div>
-          </div>
-          <div id="nd-wind-text" class="nd-wind-text">---° / -- kt</div>
-          <div id="nd-windcomp" class="nd-windcomp">H -- kt / R -- kt / --°</div>
-        </div>
-
-        <div class="nd-item nd-qnh-trend">
-          <span class="nd-label">QNH</span>
-          <span class="nd-value" id="nd-qnh">---- hPa</span>
-        </div>
-
-        <div class="nd-item nd-qnh-trend">
-          <span class="nd-label">TREND</span>
-          <span class="nd-value" id="nd-trend">----</span>
-        </div>
-      </div>
-
-      <!-- Colonne droite : météo avancée -->
-      <div class="nd-column nd-column-right">
-        <div class="nd-item">
-          <span class="nd-label">WX RADAR</span>
-          <span class="nd-value" id="nd-wx-intensity">---</span>
-        </div>
-
-        <div class="nd-item">
-          <span class="nd-label">GUST</span>
-          <span class="nd-value" id="nd-gust">-- kt</span>
-        </div>
-
-        <div class="nd-item">
-          <span class="nd-label">SHEAR</span>
-          <span class="nd-value" id="nd-shear">---</span>
-        </div>
-
-        <div class="nd-item">
-          <span class="nd-label">TURB</span>
-          <span class="nd-value" id="nd-turb">---</span>
-        </div>
-
-        <div class="nd-item">
-          <span class="nd-label">STAB</span>
-          <span class="nd-value" id="nd-stability">---</span>
-        </div>
-      </div>
-    </div>
   </div>
 
   <!-- FIDS FILTER -->
